@@ -39,6 +39,114 @@ const speechLangMap = {
   or: 'or-IN'
 };
 
+/**
+ * Parses markdown syntax (headers, bold, lists) into clean React elements
+ */
+function FormattedMessage({ content }) {
+  if (!content) return null;
+
+  const parseInline = (text) => {
+    if (!text) return text;
+    const parts = [];
+    const boldRegex = /\*\*(.*?)\*\*/g;
+    let lastIndex = 0;
+    let match;
+
+    while ((match = boldRegex.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push(text.substring(lastIndex, match.index));
+      }
+      parts.push(
+        <strong key={match.index} className="font-semibold text-slate-900 dark:text-white">
+          {match[1]}
+        </strong>
+      );
+      lastIndex = boldRegex.lastIndex;
+    }
+    if (lastIndex < text.length) {
+      parts.push(text.substring(lastIndex));
+    }
+    return parts.length > 0 ? parts : text;
+  };
+
+  const lines = content.split('\n');
+  const elements = [];
+  let currentList = [];
+  let listType = null;
+
+  const flushList = () => {
+    if (currentList.length > 0) {
+      if (listType === 'ul') {
+        elements.push(
+          <ul key={`ul-${elements.length}`} className="my-2 space-y-1.5 pl-5 list-disc marker:text-governance-500">
+            {currentList.map((item, i) => (
+              <li key={i} className="leading-relaxed">{parseInline(item)}</li>
+            ))}
+          </ul>
+        );
+      } else if (listType === 'ol') {
+        elements.push(
+          <ol key={`ol-${elements.length}`} className="my-2 space-y-1.5 pl-5 list-decimal marker:text-governance-500">
+            {currentList.map((item, i) => (
+              <li key={i} className="leading-relaxed">{parseInline(item)}</li>
+            ))}
+          </ol>
+        );
+      }
+      currentList = [];
+      listType = null;
+    }
+  };
+
+  lines.forEach((line, idx) => {
+    const trimmed = line.trim();
+
+    if (trimmed.startsWith('### ')) {
+      flushList();
+      elements.push(
+        <h4 key={idx} className="text-base font-bold text-governance-900 dark:text-white mt-3 mb-1.5">
+          {parseInline(trimmed.replace(/^###\s+/, ''))}
+        </h4>
+      );
+    } else if (trimmed.startsWith('## ')) {
+      flushList();
+      elements.push(
+        <h3 key={idx} className="text-lg font-bold text-governance-900 dark:text-white mt-4 mb-2">
+          {parseInline(trimmed.replace(/^##\s+/, ''))}
+        </h3>
+      );
+    } else if (trimmed.startsWith('# ')) {
+      flushList();
+      elements.push(
+        <h2 key={idx} className="text-xl font-bold text-governance-900 dark:text-white mt-4 mb-2">
+          {parseInline(trimmed.replace(/^#\s+/, ''))}
+        </h2>
+      );
+    } else if (/^(\*|-)\s+/.test(trimmed)) {
+      if (listType !== 'ul') flushList();
+      listType = 'ul';
+      currentList.push(trimmed.replace(/^(\*|-)\s+/, ''));
+    } else if (/^\d+\.\s+/.test(trimmed)) {
+      if (listType !== 'ol') flushList();
+      listType = 'ol';
+      currentList.push(trimmed.replace(/^\d+\.\s+/, ''));
+    } else if (trimmed === '') {
+      flushList();
+      elements.push(<div key={idx} className="h-1.5" />);
+    } else {
+      flushList();
+      elements.push(
+        <p key={idx} className="leading-relaxed my-1">
+          {parseInline(trimmed)}
+        </p>
+      );
+    }
+  });
+
+  flushList();
+  return <div className="space-y-1">{elements}</div>;
+}
+
 const starterPrompts = [
   {
     icon: UserPlus,
@@ -348,13 +456,13 @@ IMPORTANT: You MUST respond exclusively in ${languageMap[language] || 'English'}
               <div className="flex flex-col space-y-1 max-w-[88%] sm:max-w-[80%]">
                 <div
                   className={cn(
-                    "p-4 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap transition-all shadow-xs",
+                    "p-4 rounded-2xl text-sm leading-relaxed transition-all shadow-xs",
                     isUser
-                      ? "bg-governance-600 text-white rounded-tr-xs"
+                      ? "bg-governance-600 text-white rounded-tr-xs whitespace-pre-wrap"
                       : "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-tl-xs"
                   )}
                 >
-                  {msg.content}
+                  {isUser ? msg.content : <FormattedMessage content={msg.content} />}
                 </div>
 
                 {/* Assistant message footer actions */}

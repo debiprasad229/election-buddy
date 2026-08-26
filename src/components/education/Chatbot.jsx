@@ -14,6 +14,97 @@ const languageMap = {
   or: 'Odia (ଓଡ଼ିଆ)'
 };
 
+function FormattedMessage({ content }) {
+  if (!content) return null;
+
+  const parseInline = (text) => {
+    if (!text) return text;
+    const parts = [];
+    const boldRegex = /\*\*(.*?)\*\*/g;
+    let lastIndex = 0;
+    let match;
+
+    while ((match = boldRegex.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push(text.substring(lastIndex, match.index));
+      }
+      parts.push(
+        <strong key={match.index} className="font-semibold text-slate-900 dark:text-white">
+          {match[1]}
+        </strong>
+      );
+      lastIndex = boldRegex.lastIndex;
+    }
+    if (lastIndex < text.length) {
+      parts.push(text.substring(lastIndex));
+    }
+    return parts.length > 0 ? parts : text;
+  };
+
+  const lines = content.split('\n');
+  const elements = [];
+  let currentList = [];
+  let listType = null;
+
+  const flushList = () => {
+    if (currentList.length > 0) {
+      if (listType === 'ul') {
+        elements.push(
+          <ul key={`ul-${elements.length}`} className="my-1.5 space-y-1 pl-4 list-disc marker:text-governance-500 text-xs">
+            {currentList.map((item, i) => (
+              <li key={i} className="leading-relaxed">{parseInline(item)}</li>
+            ))}
+          </ul>
+        );
+      } else if (listType === 'ol') {
+        elements.push(
+          <ol key={`ol-${elements.length}`} className="my-1.5 space-y-1 pl-4 list-decimal marker:text-governance-500 text-xs">
+            {currentList.map((item, i) => (
+              <li key={i} className="leading-relaxed">{parseInline(item)}</li>
+            ))}
+          </ol>
+        );
+      }
+      currentList = [];
+      listType = null;
+    }
+  };
+
+  lines.forEach((line, idx) => {
+    const trimmed = line.trim();
+
+    if (trimmed.startsWith('### ') || trimmed.startsWith('## ') || trimmed.startsWith('# ')) {
+      flushList();
+      elements.push(
+        <h4 key={idx} className="text-xs font-bold text-governance-900 dark:text-white mt-2 mb-1">
+          {parseInline(trimmed.replace(/^#+\s+/, ''))}
+        </h4>
+      );
+    } else if (/^(\*|-)\s+/.test(trimmed)) {
+      if (listType !== 'ul') flushList();
+      listType = 'ul';
+      currentList.push(trimmed.replace(/^(\*|-)\s+/, ''));
+    } else if (/^\d+\.\s+/.test(trimmed)) {
+      if (listType !== 'ol') flushList();
+      listType = 'ol';
+      currentList.push(trimmed.replace(/^\d+\.\s+/, ''));
+    } else if (trimmed === '') {
+      flushList();
+      elements.push(<div key={idx} className="h-1" />);
+    } else {
+      flushList();
+      elements.push(
+        <p key={idx} className="leading-relaxed my-0.5">
+          {parseInline(trimmed)}
+        </p>
+      );
+    }
+  });
+
+  flushList();
+  return <div className="space-y-0.5">{elements}</div>;
+}
+
 const Chatbot = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([]);
@@ -133,7 +224,7 @@ const Chatbot = () => {
                       ? "bg-governance-600 text-white rounded-br-sm" 
                       : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-sm rounded-bl-sm"
                   )}>
-                    {msg.content}
+                    {msg.role === 'user' ? msg.content : <FormattedMessage content={msg.content} />}
                   </div>
                 </div>
               ))}
