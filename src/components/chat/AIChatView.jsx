@@ -358,7 +358,7 @@ IMPORTANT: You MUST respond exclusively in ${languageMap[language] || 'English'}
               </h1>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                Gemini 2.5 Flash
+                Gemini 3.7 Flash
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">

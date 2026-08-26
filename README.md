@@ -15,7 +15,7 @@ This application was architected and built using an **Advanced Agentic AI Workfl
 
 ### 🗳️ Voter Registration Journey (with AI Vision)
 A guided, multi-step wizard that walks citizens through the entire voter registration process:
-- **AI Document Verification**: Uses **Gemini 2.5 Flash Vision** to scan uploaded IDs (Aadhaar, PAN, Passport) in real-time, verifying authenticity and extracting document types.
+- **AI Document Verification**: Uses **Gemini 3.7 Flash Vision** to scan uploaded IDs (Aadhaar, PAN, Passport) in real-time, verifying authenticity and extracting document types.
 - **Eligibility Checker**: Validates age (18+) and citizenship before proceeding.
 - **Smart Form Routing**: Automatically determines whether the user needs Form 6 (Resident) or Form 6A (NRI).
 - **Submission Tracking**: Generates a unique reference ID and stores it for review.
@@ -27,13 +27,13 @@ A dedicated module that integrates the **Google Maps API** to help citizens find
 - **Directions**: One-click navigation to the selected polling station.
 
 ### 🤖 AI Voter Guide Chatbot
-A conversational AI assistant powered by **Google Gemini 2.5 Flash**:
+A conversational AI assistant powered by **Google Gemini 3.7 Flash**:
 - **Google Search Grounding**: Fetches real-time election dates and live polling data.
 - **Fully Multi-lingual**: Responds natively in 5 languages (English, Hindi, Telugu, Tamil, or Odia).
 - **Hardened Proxy**: API keys are proxied via a secure Node.js backend with rate limiting.
 
 ### 🛡️ AI Security Intelligence (Predictive Risk Analysis)
-An admin-facing module using **Gemini 2.5 Flash** with **RAG** and **Search Grounding**:
+An admin-facing module using **Gemini 3.7 Flash** with **RAG** and **Search Grounding**:
 - **Risk Scoring**: Produces a **Safety Index** (1–10) and specific deployment strategies.
 - **Live Search**: Augments historical data with current event context.
 
@@ -90,5 +90,5 @@ Matdan Mitra is designed to be a living platform for national democracy:
 ## 🛠️ Stack
 - **Frontend**: React (Vite), Tailwind CSS, Framer Motion, Zustand
 - **Backend**: Node.js, Express, Multer (File Handling), Helmet, Zod
-- **AI**: Google Gemini 2.5 Flash API (Text + Vision + Search)
+- **AI**: Google Gemini 3.7 Flash API (Text + Vision + Search)
 - **Testing**: Native Node.js Test Runner
