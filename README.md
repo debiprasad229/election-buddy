@@ -26,10 +26,12 @@ A dedicated module that integrates the **Google Maps API** to help citizens find
 - **Queue Status Mock-up**: Demonstrates potential for live crowd-density tracking.
 - **Directions**: One-click navigation to the selected polling station.
 
-### 🤖 AI Voter Guide Chatbot
-A conversational AI assistant powered by **Google Gemini 3.7 Flash**:
+### 🤖 AI Voter Guide Command Center & Chatbot
+A full-page and conversational AI assistant powered by **Google Gemini 3.7 Flash**:
 - **Google Search Grounding**: Fetches real-time election dates and live polling data.
 - **Fully Multi-lingual**: Responds natively in 5 languages (English, Hindi, Telugu, Tamil, or Odia).
+- **Voice-to-Text Input (Web Speech API)**: Hands-free voice querying in regional Indian languages with auto-transcription.
+- **Rich Markdown Formatting**: Clean typography for headers, bold text, bullet points, and numbered guidelines.
 - **Hardened Proxy**: API keys are proxied via a secure Node.js backend with rate limiting.
 
 ### 🛡️ AI Security Intelligence (Predictive Risk Analysis)
@@ -51,6 +53,7 @@ Project includes a native Node.js test suite for core reliability:
 Designed for inclusivity, adhering to modern accessibility standards:
 - **ARIA Compliance**: Full use of `aria-label`, `aria-expanded`, and `aria-pressed`.
 - **Screen Reader Support**: Implemented `role="log"` and `aria-live` for chatbot updates.
+- **Voice Accessibility**: Speech-to-text input for voters with typing or visual difficulties.
 
 ### ☁️ Meaningful Google Integration & Cloud Deployment
 - **Multimodal AI**: Utilizing Gemini Vision for document analysis.
@@ -83,12 +86,12 @@ Matdan Mitra is designed to be a living platform for national democracy:
 - **Real-Time Incident Streaming via News APIs**: Replacing static datasets with a live pipeline integrating news RSS feeds and social media signals for real-time security alerts.
 - **Blockchain for Election Integrity**: Implementing a decentralized ledger to ensure voter registration records are immutable and transparent.
 - **Offline-First PWA**: Enabling offline registration capabilities for rural areas with intermittent connectivity.
-- **Voice-Driven Multi-lingual Assistant**: Expanding to all 22 scheduled Indian languages with voice command support.
+- **Full Text-to-Speech (TTS) & Expansion to 22 Languages**: Expanding voice capabilities to all 22 official languages with synthesized voice playback.
 
 ---
 
 ## 🛠️ Stack
-- **Frontend**: React (Vite), Tailwind CSS, Framer Motion, Zustand
+- **Frontend**: React (Vite), Tailwind CSS, Framer Motion, Zustand, Web Speech API
 - **Backend**: Node.js, Express, Multer (File Handling), Helmet, Zod
 - **AI**: Google Gemini 3.7 Flash API (Text + Vision + Search)
 - **Testing**: Native Node.js Test Runner

@@ -195,6 +195,7 @@ export default function AIChatView() {
   const messagesEndRef = useRef(null);
   const recognitionRef = useRef(null);
   const inputRef = useRef(null);
+  const hasInteractedRef = useRef(false);
 
   // Initialize speech recognition
   useEffect(() => {
@@ -246,9 +247,12 @@ export default function AIChatView() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  // Only scroll to bottom after user sends a query or receives response, NOT on initial page load
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, isLoading]);
+    if (hasInteractedRef.current && (messages.length > 1 || isLoading)) {
+      scrollToBottom();
+    }
+  }, [messages.length, isLoading]);
 
   // Initial welcome message
   useEffect(() => {
@@ -267,6 +271,7 @@ export default function AIChatView() {
     const query = typeof textToSend === 'string' ? textToSend : input;
     if (!query.trim() || isLoading) return;
 
+    hasInteractedRef.current = true;
     const userMessage = query.trim();
     setInput('');
     const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -333,6 +338,7 @@ IMPORTANT: You MUST respond exclusively in ${languageMap[language] || 'English'}
   };
 
   const handleClearChat = () => {
+    hasInteractedRef.current = false;
     setMessages([
       {
         role: 'assistant',
@@ -343,26 +349,26 @@ IMPORTANT: You MUST respond exclusively in ${languageMap[language] || 'English'}
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-6.5rem)] max-w-5xl mx-auto">
+    <div className="flex flex-col h-full flex-1 w-full max-w-4xl mx-auto min-h-0">
       
       {/* Top Banner / Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-governance-700 via-governance-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-governance-600/20">
-            <Sparkles className="w-6 h-6 text-white" />
+      <div className="flex items-center justify-between pb-3 sm:pb-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-governance-700 via-governance-600 to-indigo-600 flex items-center justify-center shadow-md shadow-governance-600/20 shrink-0">
+            <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900 dark:text-white leading-none">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <h1 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white leading-tight">
                 {t('assistant_name')}
               </h1>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                 Gemini 3.7 Flash
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Multi-lingual Election Guide &bull; Grounded in ECI Guidelines &bull; {languageMap[language]}
+            <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              ECI Guided &bull; {languageMap[language]}
             </p>
           </div>
         </div>
@@ -370,61 +376,61 @@ IMPORTANT: You MUST respond exclusively in ${languageMap[language] || 'English'}
         <div className="flex items-center gap-2">
           <button
             onClick={handleClearChat}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
+            className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
             title="Reset conversation"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Reset</span>
+            <span className="hidden xs:inline">Reset</span>
           </button>
         </div>
       </div>
 
       {/* Messages Stream Area */}
       <div 
-        className="flex-1 overflow-y-auto py-6 space-y-6 pr-2 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800"
+        className="flex-1 overflow-y-auto py-4 sm:py-6 space-y-4 sm:space-y-6 pr-1 sm:pr-2 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800"
         role="log"
         aria-live="polite"
       >
         {/* If only welcome message is present, show Starter Chips Grid */}
         {messages.length <= 1 && (
           <motion.div
-            initial={{ opacity: 0, y: 15 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="my-4"
+            transition={{ duration: 0.3 }}
+            className="my-2 sm:my-4"
           >
-            <div className="text-center max-w-lg mx-auto mb-6">
-              <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-200">
+            <div className="text-center max-w-md mx-auto mb-4 sm:mb-6 px-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-200 leading-tight">
                 How can Matdan Mitra assist you today?
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Select a quick starter prompt or type your query in any of the 5 supported languages.
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Select a quick prompt or type your query in {languageMap[language]}.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl mx-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 max-w-3xl mx-auto">
               {starterPrompts.map((item, idx) => {
                 const Icon = item.icon;
                 return (
                   <motion.div
                     key={idx}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.99 }}
                     onClick={() => handleSend(item.prompt)}
                     className={cn(
-                      "p-4 rounded-xl border bg-gradient-to-br cursor-pointer transition-all shadow-sm hover:shadow-md flex flex-col justify-between group",
+                      "p-3 sm:p-4 rounded-xl border bg-gradient-to-br cursor-pointer transition-all shadow-xs hover:shadow-sm flex flex-col justify-between group",
                       item.color
                     )}
                   >
-                    <div className="flex items-start gap-3">
-                      <div className="p-2 rounded-lg bg-white dark:bg-slate-900 shadow-xs shrink-0">
-                        <Icon className="w-5 h-5" />
+                    <div className="flex items-start gap-2.5 sm:gap-3">
+                      <div className="p-1.5 sm:p-2 rounded-lg bg-white dark:bg-slate-900 shadow-xs shrink-0 mt-0.5">
+                        <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                       </div>
-                      <div>
-                        <h3 className="font-semibold text-sm leading-snug group-hover:underline">
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-xs sm:text-sm leading-snug group-hover:underline truncate">
                           {item.title}
                         </h3>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-2">
+                        <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-snug line-clamp-2">
                           {item.prompt}
                         </p>
                       </div>
@@ -522,20 +528,20 @@ IMPORTANT: You MUST respond exclusively in ${languageMap[language] || 'English'}
       </div>
 
       {/* Input Form Bar */}
-      <div className="pt-3 pb-1 border-t border-slate-200 dark:border-slate-800 shrink-0">
+      <div className="pt-2 sm:pt-3 pb-0.5 sm:pb-1 border-t border-slate-200 dark:border-slate-800 shrink-0">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             handleSend();
           }}
-          className="relative flex items-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl shadow-sm focus-within:ring-2 focus-within:ring-governance-500 focus-within:border-transparent transition-all p-1.5"
+          className="relative flex items-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl sm:rounded-2xl shadow-xs focus-within:ring-2 focus-within:ring-governance-500 focus-within:border-transparent transition-all p-1 sm:p-1.5"
         >
           {/* Voice Input Button */}
           <button
             type="button"
             onClick={toggleVoiceInput}
             className={cn(
-              "p-2.5 rounded-xl transition-all flex items-center justify-center shrink-0",
+              "p-2 sm:p-2.5 rounded-lg sm:rounded-xl transition-all flex items-center justify-center shrink-0",
               isListening
                 ? "bg-rose-500 text-white animate-pulse shadow-md"
                 : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -543,7 +549,7 @@ IMPORTANT: You MUST respond exclusively in ${languageMap[language] || 'English'}
             title={isListening ? "Listening... Click to stop" : "Voice input (Speak in your language)"}
             aria-label="Voice input"
           >
-            {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+            {isListening ? <MicOff className="w-4 h-4 sm:w-5 sm:h-5" /> : <Mic className="w-4 h-4 sm:w-5 sm:h-5" />}
           </button>
 
           {/* Text Input */}
@@ -552,8 +558,8 @@ IMPORTANT: You MUST respond exclusively in ${languageMap[language] || 'English'}
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={isListening ? "Listening to your voice..." : `${t('type_message')} (${languageMap[language]})...`}
-            className="flex-1 bg-transparent px-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none"
+            placeholder={isListening ? "Listening to voice..." : `${t('type_message')} (${languageMap[language] || 'English'})...`}
+            className="flex-1 bg-transparent px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none min-w-0"
             disabled={isLoading}
           />
 
@@ -561,7 +567,7 @@ IMPORTANT: You MUST respond exclusively in ${languageMap[language] || 'English'}
           <button
             type="submit"
             disabled={!input.trim() || isLoading}
-            className="bg-governance-600 hover:bg-governance-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-600 text-white p-2.5 rounded-xl transition-all flex items-center justify-center shrink-0 shadow-sm"
+            className="bg-governance-600 hover:bg-governance-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-600 text-white p-2 sm:p-2.5 rounded-lg sm:rounded-xl transition-all flex items-center justify-center shrink-0 shadow-xs"
             aria-label="Send message"
           >
             <Send className="w-4 h-4" />
@@ -569,12 +575,12 @@ IMPORTANT: You MUST respond exclusively in ${languageMap[language] || 'English'}
         </form>
 
         {/* Footnote */}
-        <div className="flex items-center justify-center gap-4 text-[11px] text-slate-400 mt-2">
-          <span>Official ECI Voter Information</span>
+        <div className="flex items-center justify-center gap-2 sm:gap-4 text-[10px] sm:text-[11px] text-slate-400 mt-1.5 flex-wrap">
+          <span>Official ECI Info</span>
           <span>&bull;</span>
-          <span>5 Indian Languages Supported</span>
-          <span>&bull;</span>
-          <span>Press Enter to send</span>
+          <span>5 Indian Languages</span>
+          <span className="hidden xs:inline">&bull;</span>
+          <span className="hidden xs:inline">Press Enter to send</span>
         </div>
       </div>
 
