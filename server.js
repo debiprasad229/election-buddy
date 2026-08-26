@@ -17,18 +17,27 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const port = process.env.PORT || 3002;
 
-// Trust proxy headers (required for Cloud Run so rate limiter uses real client IP)
-app.set('trust proxy', true);
+// Trust proxy headers (required for Render / Cloud Run so rate limiter uses real client IP)
+app.set('trust proxy', 1);
 
 // --- SECURITY: BASE HARDENING ---
-app.use(helmet()); // Sets various HTTP headers for security (XSS, Clickjacking, etc.)
+app.use(helmet({
+  contentSecurityPolicy: false, // Disable CSP to allow serving React Vite bundles & inline scripts/styles seamlessly
+  crossOriginEmbedderPolicy: false
+}));
 // --------------------------------
 
 // --- SECURITY: CORS RESTRICTION ---
 const allowedOrigins = [
-  'http://localhost:5173', // Local Vite development
-  /https?:\/\/.*\.run\.app$/ // Google Cloud Run production domains
-];
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'http://localhost:3002',
+  'http://localhost:8080',
+  /https?:\/\/.*\.onrender\.com$/,
+  /https?:\/\/.*\.run\.app$/,
+  /https?:\/\/.*\.vercel\.app$/,
+  process.env.FRONTEND_URL
+].filter(Boolean);
 
 app.use(cors({
   origin: (origin, callback) => {
@@ -169,7 +178,6 @@ JSON FORMAT: Respond in pure JSON format containing exactly two fields: 'riskLev
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         system_instruction: { parts: [{ text: systemPrompt }] },
-        tools: [{ google_search: {} }],
         generationConfig: {
           response_mime_type: "application/json"
         }
@@ -316,6 +324,21 @@ app.post('/api/verify-document', upload.single('document'), async (req, res) => 
     res.status(500).json({ error: 'Verification failed' });
   }
 });
+
+// --- STATIC FRONTEND SERVING (PRODUCTION) ---
+const distPath = path.join(__dirname, 'dist');
+app.use(express.static(distPath));
+
+// Single Page Application (SPA) fallback for React Router / client routes (Express 5 compatible)
+app.use((req, res, next) => {
+  if (req.method === 'GET' && !req.path.startsWith('/api/')) {
+    return res.sendFile(path.join(distPath, 'index.html'), (err) => {
+      if (err) next();
+    });
+  }
+  next();
+});
+// ---------------------------------------------
 
 app.listen(port, () => {
   console.log(`Security Proxy Server running on port ${port}`);
