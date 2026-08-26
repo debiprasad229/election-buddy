@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Layout from './components/layout/Layout';
+import AIChatView from './components/chat/AIChatView';
 import VoterJourneyWizard from './components/registration/VoterJourneyWizard';
 import SecurityAnalysis from './components/security/SecurityAnalysis';
 import ElectionProcessTimeline from './components/education/ElectionProcessTimeline';
@@ -23,6 +24,17 @@ function App() {
 
   return (
     <Layout>
+
+      {activeView === 'assistant' && (
+        <motion.div
+          key="assistant"
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+        >
+          <AIChatView />
+        </motion.div>
+      )}
 
       {activeView === 'dashboard' && (
         <motion.div 

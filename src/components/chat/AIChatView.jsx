@@ -1,0 +1,475 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  Bot, 
+  Send, 
+  Mic, 
+  MicOff, 
+  Sparkles, 
+  RefreshCw, 
+  Copy, 
+  Check, 
+  UserPlus, 
+  MapPin, 
+  ShieldCheck, 
+  BookOpen, 
+  FileText,
+  Compass,
+  CornerDownLeft,
+  Loader2
+} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useElectionStore } from '../../store/useElectionStore';
+import { API_BASE_URL } from '../../config';
+import { cn } from '../../lib/utils';
+
+const languageMap = {
+  en: 'English',
+  hi: 'Hindi (हिंदी)',
+  te: 'Telugu (తెలుగు)',
+  ta: 'Tamil (தமிழ்)',
+  or: 'Odia (ଓଡ଼ିଆ)'
+};
+
+const speechLangMap = {
+  en: 'en-IN',
+  hi: 'hi-IN',
+  te: 'te-IN',
+  ta: 'ta-IN',
+  or: 'or-IN'
+};
+
+const starterPrompts = [
+  {
+    icon: UserPlus,
+    title: "Voter Registration (Form 6)",
+    prompt: "How do I register as a new voter and what documents do I need for Form 6?",
+    color: "from-blue-500/10 to-indigo-500/10 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300",
+    actionView: "registration",
+    actionLabel: "Open Registration Wizard"
+  },
+  {
+    icon: Compass,
+    title: "Check Eligibility",
+    prompt: "What are the exact eligibility criteria for Indian citizens to vote in the upcoming elections?",
+    color: "from-emerald-500/10 to-teal-500/10 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300",
+    actionView: "registration",
+    actionLabel: "Verify My Eligibility"
+  },
+  {
+    icon: MapPin,
+    title: "Find My Polling Booth",
+    prompt: "How can I locate my designated polling station and what should I carry on voting day?",
+    color: "from-amber-500/10 to-orange-500/10 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300",
+    actionView: "booth",
+    actionLabel: "Open Polling Map"
+  },
+  {
+    icon: ShieldCheck,
+    title: "AI Security & Safety Index",
+    prompt: "How does Matdan Mitra use AI predictive modeling to ensure election security?",
+    color: "from-rose-500/10 to-pink-500/10 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300",
+    actionView: "security",
+    actionLabel: "View Security Intelligence"
+  }
+];
+
+export default function AIChatView() {
+  const { t } = useTranslation();
+  const { language, setActiveView, isDarkMode } = useElectionStore();
+  
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [copiedIndex, setCopiedIndex] = useState(null);
+  
+  const messagesEndRef = useRef(null);
+  const recognitionRef = useRef(null);
+  const inputRef = useRef(null);
+
+  // Initialize speech recognition
+  useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+        setIsListening(false);
+      };
+
+      recognition.onerror = () => {
+        setIsListening(false);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+    }
+  }, []);
+
+  const toggleVoiceInput = () => {
+    if (!recognitionRef.current) {
+      alert("Voice input is not supported in this browser. Please use Google Chrome or Edge.");
+      return;
+    }
+
+    if (isListening) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+    } else {
+      try {
+        recognitionRef.current.lang = speechLangMap[language] || 'en-IN';
+        recognitionRef.current.start();
+        setIsListening(true);
+      } catch (err) {
+        console.error("Speech recognition start error:", err);
+      }
+    }
+  };
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, isLoading]);
+
+  // Initial welcome message
+  useEffect(() => {
+    if (messages.length === 0) {
+      setMessages([
+        {
+          role: 'assistant',
+          content: t('assistant_welcome'),
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        }
+      ]);
+    }
+  }, [language, t]);
+
+  const handleSend = async (textToSend) => {
+    const query = typeof textToSend === 'string' ? textToSend : input;
+    if (!query.trim() || isLoading) return;
+
+    const userMessage = query.trim();
+    setInput('');
+    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    setMessages((prev) => [
+      ...prev,
+      { role: 'user', content: userMessage, timestamp: timeStr }
+    ]);
+    setIsLoading(true);
+
+    try {
+      const apiMessages = [
+        {
+          role: 'system',
+          content: `You are Matdan Mitra, an authoritative and friendly National Voter Education AI Assistant for India. 
+You educate voters on registration procedures, Form 6/6A, EPIC voter ID, eligibility laws (18+ citizen), polling booth navigation, and election security.
+Format your responses neatly with clear bullet points, bold key terms, and concise paragraphs.
+IMPORTANT: You MUST respond exclusively in ${languageMap[language] || 'English'}.`
+        },
+        ...messages.map((m) => ({ role: m.role, content: m.content })),
+        { role: 'user', content: userMessage }
+      ];
+
+      const response = await fetch(`${API_BASE_URL}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: apiMessages })
+      });
+
+      if (response.status === 429) {
+        setMessages((prev) => [
+          ...prev,
+          { role: 'assistant', content: t('rate_limit_error'), timestamp: timeStr }
+        ]);
+        return;
+      }
+
+      if (!response.ok) throw new Error('Network response was not ok');
+      const data = await response.json();
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: data.reply,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        }
+      ]);
+    } catch (error) {
+      console.error('Chat error:', error);
+      setMessages((prev) => [
+        ...prev,
+        { role: 'assistant', content: t('analysis_failed'), timestamp: timeStr }
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCopy = (text, idx) => {
+    navigator.clipboard.writeText(text);
+    setCopiedIndex(idx);
+    setTimeout(() => setCopiedIndex(null), 2000);
+  };
+
+  const handleClearChat = () => {
+    setMessages([
+      {
+        role: 'assistant',
+        content: t('assistant_welcome'),
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }
+    ]);
+  };
+
+  return (
+    <div className="flex flex-col h-[calc(100vh-6.5rem)] max-w-5xl mx-auto">
+      
+      {/* Top Banner / Header */}
+      <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-governance-700 via-governance-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-governance-600/20">
+            <Sparkles className="w-6 h-6 text-white" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white leading-none">
+                {t('assistant_name')}
+              </h1>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                Gemini 2.5 Flash
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Multi-lingual Election Guide &bull; Grounded in ECI Guidelines &bull; {languageMap[language]}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleClearChat}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
+            title="Reset conversation"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Messages Stream Area */}
+      <div 
+        className="flex-1 overflow-y-auto py-6 space-y-6 pr-2 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800"
+        role="log"
+        aria-live="polite"
+      >
+        {/* If only welcome message is present, show Starter Chips Grid */}
+        {messages.length <= 1 && (
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="my-4"
+          >
+            <div className="text-center max-w-lg mx-auto mb-6">
+              <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-200">
+                How can Matdan Mitra assist you today?
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Select a quick starter prompt or type your query in any of the 5 supported languages.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl mx-auto">
+              {starterPrompts.map((item, idx) => {
+                const Icon = item.icon;
+                return (
+                  <motion.div
+                    key={idx}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => handleSend(item.prompt)}
+                    className={cn(
+                      "p-4 rounded-xl border bg-gradient-to-br cursor-pointer transition-all shadow-sm hover:shadow-md flex flex-col justify-between group",
+                      item.color
+                    )}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="p-2 rounded-lg bg-white dark:bg-slate-900 shadow-xs shrink-0">
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold text-sm leading-snug group-hover:underline">
+                          {item.title}
+                        </h3>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-2">
+                          {item.prompt}
+                        </p>
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
+
+        {/* Message bubbles */}
+        {messages.map((msg, index) => {
+          const isUser = msg.role === 'user';
+          return (
+            <motion.div
+              key={index}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
+              className={cn("flex gap-3 max-w-3xl", isUser ? "ml-auto justify-end" : "mr-auto justify-start")}
+            >
+              {!isUser && (
+                <div className="w-8 h-8 rounded-xl bg-governance-600 text-white flex items-center justify-center shrink-0 mt-1 shadow-sm">
+                  <Bot className="w-4 h-4" />
+                </div>
+              )}
+
+              <div className="flex flex-col space-y-1 max-w-[88%] sm:max-w-[80%]">
+                <div
+                  className={cn(
+                    "p-4 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap transition-all shadow-xs",
+                    isUser
+                      ? "bg-governance-600 text-white rounded-tr-xs"
+                      : "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-tl-xs"
+                  )}
+                >
+                  {msg.content}
+                </div>
+
+                {/* Assistant message footer actions */}
+                {!isUser && (
+                  <div className="flex items-center justify-between px-2 pt-1 text-[11px] text-slate-400">
+                    <span>{msg.timestamp}</span>
+                    <button
+                      onClick={() => handleCopy(msg.content, index)}
+                      className="flex items-center gap-1 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                      title="Copy response"
+                    >
+                      {copiedIndex === index ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-500" />
+                          <span className="text-emerald-500">Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {isUser && (
+                <div className="w-8 h-8 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0 mt-1">
+                  <span className="text-xs font-bold">You</span>
+                </div>
+              )}
+            </motion.div>
+          );
+        })}
+
+        {/* Loading Spinner */}
+        {isLoading && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex gap-3 items-center mr-auto max-w-xl"
+          >
+            <div className="w-8 h-8 rounded-xl bg-governance-600 text-white flex items-center justify-center shrink-0">
+              <Bot className="w-4 h-4" />
+            </div>
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm rounded-2xl rounded-tl-xs p-3.5 flex items-center gap-3">
+              <Loader2 className="w-4 h-4 text-governance-600 animate-spin" />
+              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                {t('gemini_analyzing')}
+              </span>
+            </div>
+          </motion.div>
+        )}
+
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* Input Form Bar */}
+      <div className="pt-3 pb-1 border-t border-slate-200 dark:border-slate-800 shrink-0">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSend();
+          }}
+          className="relative flex items-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl shadow-sm focus-within:ring-2 focus-within:ring-governance-500 focus-within:border-transparent transition-all p-1.5"
+        >
+          {/* Voice Input Button */}
+          <button
+            type="button"
+            onClick={toggleVoiceInput}
+            className={cn(
+              "p-2.5 rounded-xl transition-all flex items-center justify-center shrink-0",
+              isListening
+                ? "bg-rose-500 text-white animate-pulse shadow-md"
+                : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+            )}
+            title={isListening ? "Listening... Click to stop" : "Voice input (Speak in your language)"}
+            aria-label="Voice input"
+          >
+            {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+          </button>
+
+          {/* Text Input */}
+          <input
+            ref={inputRef}
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={isListening ? "Listening to your voice..." : `${t('type_message')} (${languageMap[language]})...`}
+            className="flex-1 bg-transparent px-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none"
+            disabled={isLoading}
+          />
+
+          {/* Send Button */}
+          <button
+            type="submit"
+            disabled={!input.trim() || isLoading}
+            className="bg-governance-600 hover:bg-governance-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-600 text-white p-2.5 rounded-xl transition-all flex items-center justify-center shrink-0 shadow-sm"
+            aria-label="Send message"
+          >
+            <Send className="w-4 h-4" />
+          </button>
+        </form>
+
+        {/* Footnote */}
+        <div className="flex items-center justify-center gap-4 text-[11px] text-slate-400 mt-2">
+          <span>Official ECI Voter Information</span>
+          <span>&bull;</span>
+          <span>5 Indian Languages Supported</span>
+          <span>&bull;</span>
+          <span>Press Enter to send</span>
+        </div>
+      </div>
+
+    </div>
+  );
+}

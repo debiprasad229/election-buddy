@@ -6,7 +6,7 @@ export const useElectionStore = create(
     (set) => ({
       userType: 'resident',
       currentStep: 1,
-      activeView: 'process',
+      activeView: 'assistant',
       language: 'en',
       isDarkMode: false,
       riskAnalysis: {

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Shield, LayoutDashboard, UserPlus, Settings, BookOpen, Menu, X, FileText, Sun, Moon, MapPin } from 'lucide-react';
+import { Shield, LayoutDashboard, UserPlus, Settings, BookOpen, Menu, X, FileText, Sun, Moon, MapPin, Sparkles } from 'lucide-react';
 import LanguageFab from './LanguageFab';
 import Chatbot from '../education/Chatbot';
 import { useElectionStore } from '../../store/useElectionStore';
@@ -45,6 +45,7 @@ const Layout = ({ children }) => {
 
         <nav className="flex-1 py-6 px-4 space-y-2">
           {[
+            { id: 'assistant', icon: Sparkles, label: t('assistant_name') },
             { id: 'process', icon: BookOpen, label: t('election_process') },
             { id: 'registration', icon: UserPlus, label: t('registration') },
             { id: 'booth', icon: MapPin, label: t('find_booth') },
@@ -131,7 +132,7 @@ const Layout = ({ children }) => {
         </div>
       </main>
       <LanguageFab />
-      <Chatbot />
+      {activeView !== 'assistant' && <Chatbot />}
     </div>
   );
 };
