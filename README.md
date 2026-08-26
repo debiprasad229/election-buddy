@@ -2,7 +2,7 @@
 
 A scalable, multi-lingual, AI-driven platform built to streamline voter registration, educate citizens on the democratic process, and provide predictive election security intelligence — all powered by Google Gemini.
 
-🔗 **Live Demo**: [https://matdan-mitra-546720462040.asia-south2.run.app](https://matdan-mitra-546720462040.asia-south2.run.app)
+🔗 **Live Demo**: [https://matdan-mitra.onrender.com](https://matdan-mitra.onrender.com)
 
 ---
 
@@ -52,10 +52,10 @@ Designed for inclusivity, adhering to modern accessibility standards:
 - **ARIA Compliance**: Full use of `aria-label`, `aria-expanded`, and `aria-pressed`.
 - **Screen Reader Support**: Implemented `role="log"` and `aria-live` for chatbot updates.
 
-### ☁️ Meaningful Google Integration (Gold Standard)
+### ☁️ Meaningful Google Integration & Cloud Deployment
 - **Multimodal AI**: Utilizing Gemini Vision for document analysis.
 - **Search Tooling**: AI grounded in real-time Google Search data.
-- **Cloud Native**: Deployed on **Google Cloud Run** in the `asia-south2` region.
+- **Cloud Native**: Deployed on **Render** with automated Blueprint (`render.yaml`) and Docker multi-stage build support.
 - **Geospatial**: Integrated Google Maps for voter utility.
 
 ### 📝 Professional Documentation (95%+ Code Quality)
