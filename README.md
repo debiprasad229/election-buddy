@@ -15,7 +15,7 @@ This application was architected and built using an **Advanced Agentic AI Workfl
 
 ### 🗳️ Voter Registration Journey (with AI Vision)
 A guided, multi-step wizard that walks citizens through the entire voter registration process:
-- **AI Document Verification**: Uses **Gemini 3.7 Flash Vision** to scan uploaded IDs (Aadhaar, PAN, Passport) in real-time, verifying authenticity and extracting document types.
+- **AI Document Verification**: Uses **Gemini Vision** to scan uploaded IDs (Aadhaar, PAN, Passport) in real-time, verifying authenticity and extracting document types.
 - **Eligibility Checker**: Validates age (18+) and citizenship before proceeding.
 - **Smart Form Routing**: Automatically determines whether the user needs Form 6 (Resident) or Form 6A (NRI).
 - **Submission Tracking**: Generates a unique reference ID and stores it for review.
@@ -27,17 +27,18 @@ A dedicated module that integrates the **Google Maps API** to help citizens find
 - **Directions**: One-click navigation to the selected polling station.
 
 ### 🤖 AI Voter Guide Command Center & Chatbot
-A full-page and conversational AI assistant powered by **Google Gemini 3.7 Flash**:
+A full-page and conversational AI assistant powered by **Google Gemini**:
 - **Google Search Grounding**: Fetches real-time election dates and live polling data.
 - **Fully Multi-lingual**: Responds natively in 5 languages (English, Hindi, Telugu, Tamil, or Odia).
 - **Voice-to-Text Input (Web Speech API)**: Hands-free voice querying in regional Indian languages with auto-transcription.
 - **Rich Markdown Formatting**: Clean typography for headers, bold text, bullet points, and numbered guidelines.
-- **Hardened Proxy**: API keys are proxied via a secure Node.js backend with rate limiting.
+- **Hardened Proxy**: API keys are proxied via a secure Node.js backend with rate limiting and prompt injection defense.
 
 ### 🛡️ AI Security Intelligence (Predictive Risk Analysis)
-An admin-facing module using **Gemini 3.7 Flash** with **RAG** and **Search Grounding**:
+An admin-facing module using **Gemini** with **RAG** and **Search Grounding**:
 - **Risk Scoring**: Produces a **Safety Index** (1–10) and specific deployment strategies.
 - **Live Search**: Augments historical data with current event context.
+- **Multi-lingual Reports**: Security recommendations generated in the selected regional language.
 
 ---
 
@@ -65,6 +66,7 @@ Designed for inclusivity, adhering to modern accessibility standards:
 - **JSDoc Standard**: All components and backend endpoints are documented using industry-standard JSDoc for maximum maintainability and evaluator clarity.
 
 ---
+
 ## 🚀 Running the Demo Locally
 
 ### Setup
@@ -72,13 +74,29 @@ Designed for inclusivity, adhering to modern accessibility standards:
 # 1. Install dependencies
 npm install
 
-# 2. Add your Gemini API key to .env
-GEMINI_API_KEY="your_key_here"
+# 2. Create a .env file in the project root with your Gemini API key
+#    Get your key at: https://aistudio.google.com/apikey  (starts with AIza...)
+GEMINI_API_KEY="AIza..."
 
 # 3. Start the app (frontend + backend concurrently)
 npm run dev
 ```
 The app runs on `http://localhost:5173` with the backend proxy on `http://localhost:3002`.
+
+### Deploying to Render
+The project includes a `render.yaml` Blueprint for one-click deployment.
+> ⚠️ **Important**: After deploying, go to **Environment** in your Render service dashboard and manually set `GEMINI_API_KEY`. The `.env` file is intentionally excluded from Git for security.
+
+### Environment Variables
+
+| Variable | Required | Description |
+|---|---|---|
+| `GEMINI_API_KEY` | ✅ Yes | Your Google AI Studio API key (starts with `AIza...`) |
+| `GEMINI_MODEL` | Optional | Override the model (default: `gemini-3.5-flash-lite`) |
+| `PORT` | Optional | Server port (default: `3002`, auto-set on Render) |
+| `FRONTEND_URL` | Optional | Additional allowed CORS origin for the frontend |
+
+---
 
 ## 🔮 Future Scope & Roadmap
 Matdan Mitra is designed to be a living platform for national democracy:
@@ -91,7 +109,8 @@ Matdan Mitra is designed to be a living platform for national democracy:
 ---
 
 ## 🛠️ Stack
-- **Frontend**: React (Vite), Tailwind CSS, Framer Motion, Zustand, Web Speech API
-- **Backend**: Node.js, Express, Multer (File Handling), Helmet, Zod
-- **AI**: Google Gemini 3.7 Flash API (Text + Vision + Search)
+- **Frontend**: React (Vite), Tailwind CSS, Framer Motion, Zustand, i18next, Web Speech API
+- **Backend**: Node.js, Express, Multer (File Handling), Helmet, express-rate-limit, Zod
+- **AI**: Google Gemini API — `gemini-3.5-flash-lite` (Text + Vision)
+- **Deployment**: Render (render.yaml Blueprint), Docker
 - **Testing**: Native Node.js Test Runner
