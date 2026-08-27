@@ -313,9 +313,12 @@ IMPORTANT: You MUST respond exclusively in ${languageMap[language] || 'English'}
           { role: 'assistant', content: t('rate_limit_error'), timestamp: timeStr }
         ]);
       } else {
+        const errorContent = error.message && error.message.includes('API key')
+          ? `${t('analysis_failed')}: ${error.message}`
+          : (t('analysis_failed') || error.message);
         setMessages((prev) => [
           ...prev,
-          { role: 'assistant', content: t('analysis_failed'), timestamp: timeStr }
+          { role: 'assistant', content: errorContent, timestamp: timeStr }
         ]);
       }
     } finally {

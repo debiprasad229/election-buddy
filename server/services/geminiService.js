@@ -1,6 +1,6 @@
 import { containsInjection } from '../middleware/security.js';
 
-const GEMINI_MODEL = 'gemini-3.7-flash';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash-lite';
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 const languageDirectives = {
@@ -63,12 +63,15 @@ JSON FORMAT: Respond in pure JSON format containing exactly two fields: 'riskLev
   }
 
   const data = await response.json();
-  const resultText = data.candidates[0].content.parts[0].text;
+  const resultText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!resultText) {
+    throw new Error('No candidate content returned from Gemini.');
+  }
   return JSON.parse(resultText);
 }
 
 /**
- * Generate Chat Reply using Gemini with Google Search tool
+ * Generate Chat Reply using Gemini
  */
 export async function generateChatReply({ messages, apiKey }) {
   const systemMessage = messages.find(m => m.role === 'system');
@@ -85,7 +88,6 @@ export async function generateChatReply({ messages, apiKey }) {
   if (systemMessage) {
     requestBody.system_instruction = { parts: [{ text: systemMessage.content }] };
   }
-  requestBody.tools = [{ google_search: {} }];
 
   const response = await fetch(`${GEMINI_BASE_URL}/${GEMINI_MODEL}:generateContent?key=${apiKey}`, {
     method: 'POST',
@@ -105,7 +107,11 @@ export async function generateChatReply({ messages, apiKey }) {
   }
 
   const data = await response.json();
-  return data.candidates[0].content.parts[0].text;
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) {
+    throw new Error('No response generated from Gemini.');
+  }
+  return text;
 }
 
 /**
@@ -137,9 +143,20 @@ export async function verifyDocumentWithVision({ fileBuffer, mimeType, apiKey })
   });
 
   if (!response.ok) {
-    throw new Error(`Gemini API Error: ${response.status}`);
+    let geminiErrorMsg = `Gemini API Error: ${response.status}`;
+    try {
+      const errorBody = await response.json();
+      if (errorBody.error && errorBody.error.message) {
+        geminiErrorMsg = errorBody.error.message;
+      }
+    } catch (e) { }
+    throw new Error(geminiErrorMsg);
   }
 
   const data = await response.json();
-  return JSON.parse(data.candidates[0].content.parts[0].text);
+  const resultText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!resultText) {
+    throw new Error('No verification result returned from Gemini.');
+  }
+  return JSON.parse(resultText);
 }

@@ -12,7 +12,7 @@ router.post('/analyze-security', async (req, res) => {
     }
 
     const { prompt, languageName } = validation.data;
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim().replace(/^["']|["']$/g, '');
 
     if (!apiKey) {
       return res.status(500).json({ error: 'GEMINI_API_KEY is missing from environment variables.' });

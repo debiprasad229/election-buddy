@@ -157,7 +157,10 @@ const FloatingChatWidget = () => {
       if (error.status === 429) {
         setMessages(prev => [...prev, { role: 'assistant', content: t('rate_limit_error') }]);
       } else {
-        setMessages(prev => [...prev, { role: 'assistant', content: t('analysis_failed') }]);
+        const errorContent = error.message && error.message.includes('API key')
+          ? `${t('analysis_failed')}: ${error.message}`
+          : (t('analysis_failed') || error.message);
+        setMessages(prev => [...prev, { role: 'assistant', content: errorContent }]);
       }
     } finally {
       setIsLoading(false);
