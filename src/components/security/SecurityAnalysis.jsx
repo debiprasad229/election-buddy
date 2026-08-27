@@ -3,9 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ShieldAlert, ShieldCheck, MapPin, Loader2, AlertTriangle, AlertCircle, Info, Search, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useElectionStore } from '../../store/useElectionStore';
-import { API_BASE_URL } from '../../config';
+import { analyzeSecurity } from '../../services/securityService';
 import incidentsData from '../../data/incidents.json';
-import { cn } from '../../lib/utils';
+import { cn } from '../../utils/cn';
 
 const localDigits = {
   en: ['0','1','2','3','4','5','6','7','8','9'],
@@ -97,36 +97,18 @@ const SecurityAnalysis = () => {
     ${languageInstruction}`;
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/analyze-security`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, languageCode: language, languageName: targetLanguage })
-      });
-
-      if (response.status === 429) {
-        throw new Error(t('rate_limit_error'));
-      }
-
-      if (!response.ok) {
-        let errMsg = `API Error: ${response.status}`;
-        try {
-          const errData = await response.json();
-          if (errData.error) errMsg = errData.error;
-        } catch(e) {}
-        throw new Error(errMsg);
-      }
-
-      const data = await response.json();
-      if (data.error) {
-        throw new Error(data.error);
-      }
+      const data = await analyzeSecurity({ prompt, languageCode: language, languageName: targetLanguage });
       
-      // Backend now sends the fully parsed JSON object directly
+      // Backend sends the fully parsed JSON object directly
       cacheSecurityResult(locationKey, data);
       
     } catch (error) {
       console.error("Gemini API Error:", error);
-      setAnalysisError(error.message);
+      if (error.status === 429) {
+        setAnalysisError(t('rate_limit_error'));
+      } else {
+        setAnalysisError(error.message || t('analysis_failed'));
+      }
     } finally {
       setIsAnalyzing(false);
     }

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Shield, LayoutDashboard, UserPlus, Settings, BookOpen, Menu, X, FileText, Sun, Moon, MapPin, Sparkles, Languages, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Chatbot from '../education/Chatbot';
+import FloatingChatWidget from '../chat/FloatingChatWidget';
 import { useElectionStore } from '../../store/useElectionStore';
 
 const languages = [
@@ -208,7 +208,7 @@ const Layout = ({ children }) => {
       </main>
 
       {/* Floating Chatbot only shown on other pages */}
-      {activeView !== 'assistant' && <Chatbot />}
+      {activeView !== 'assistant' && <FloatingChatWidget />}
     </div>
   );
 };

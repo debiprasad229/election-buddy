@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Bell, FileEdit, CheckSquare, Megaphone, CheckCircle2, BarChart3 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useElectionStore } from '../../store/useElectionStore';
-import { cn } from '../../lib/utils';
+import { cn } from '../../utils/cn';
 
 const localDigits = {
   en: ['0','1','2','3','4','5','6','7','8','9'],

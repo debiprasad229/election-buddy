@@ -20,8 +20,8 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useElectionStore } from '../../store/useElectionStore';
-import { API_BASE_URL } from '../../config';
-import { cn } from '../../lib/utils';
+import { sendChatMessage } from '../../services/chatService';
+import { cn } from '../../utils/cn';
 
 const languageMap = {
   en: 'English',
@@ -295,22 +295,7 @@ IMPORTANT: You MUST respond exclusively in ${languageMap[language] || 'English'}
         { role: 'user', content: userMessage }
       ];
 
-      const response = await fetch(`${API_BASE_URL}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: apiMessages })
-      });
-
-      if (response.status === 429) {
-        setMessages((prev) => [
-          ...prev,
-          { role: 'assistant', content: t('rate_limit_error'), timestamp: timeStr }
-        ]);
-        return;
-      }
-
-      if (!response.ok) throw new Error('Network response was not ok');
-      const data = await response.json();
+      const data = await sendChatMessage(apiMessages);
 
       setMessages((prev) => [
         ...prev,
@@ -322,10 +307,17 @@ IMPORTANT: You MUST respond exclusively in ${languageMap[language] || 'English'}
       ]);
     } catch (error) {
       console.error('Chat error:', error);
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: t('analysis_failed'), timestamp: timeStr }
-      ]);
+      if (error.status === 429) {
+        setMessages((prev) => [
+          ...prev,
+          { role: 'assistant', content: t('rate_limit_error'), timestamp: timeStr }
+        ]);
+      } else {
+        setMessages((prev) => [
+          ...prev,
+          { role: 'assistant', content: t('analysis_failed'), timestamp: timeStr }
+        ]);
+      }
     } finally {
       setIsLoading(false);
     }

@@ -3,9 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, Circle, AlertCircle, FileText, Upload, ShieldCheck } from 'lucide-react';
 import { useElectionStore } from '../../store/useElectionStore';
-import { cn } from '../../lib/utils';
+import { cn } from '../../utils/cn';
 import { checkEligibility } from '../../utils/eligibility';
-import { API_BASE_URL } from '../../config';
+import { verifyDocument } from '../../services/verificationService';
 
 /**
  * VoterJourneyWizard Component
@@ -69,17 +69,7 @@ const VoterJourneyWizard = () => {
     setIsVerifying(true);
 
     try {
-      const formData = new FormData();
-      formData.append('document', selectedFiles[0]);
-
-      const response = await fetch(`${API_BASE_URL}/api/verify-document`, {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) throw new Error('Verification failed');
-      
-      const result = await response.json();
+      const result = await verifyDocument(selectedFiles[0]);
       setVerificationResult(result);
 
       const refId = `MM-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
