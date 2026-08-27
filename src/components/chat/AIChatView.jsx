@@ -357,10 +357,6 @@ IMPORTANT: You MUST respond exclusively in ${languageMap[language] || 'English'}
               <h1 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white leading-tight">
                 {t('assistant_name')}
               </h1>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                Gemini 3.7 Flash
-              </span>
             </div>
             <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               ECI Guided &bull; {languageMap[language]}
