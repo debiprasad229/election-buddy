@@ -27,7 +27,8 @@ router.post('/analyze-security', async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error('Security Analysis Error:', error);
-    res.status(500).json({ error: error.message });
+    const status = error.status >= 400 && error.status < 600 ? error.status : 500;
+    res.status(status).json({ error: error.message });
   }
 });
 

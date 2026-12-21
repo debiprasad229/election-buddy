@@ -5,10 +5,11 @@ import helmet from 'helmet';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-import { apiLimiter } from './middleware/security.js';
+import { aiLimiter, apiLimiter, tileLimiter } from './middleware/security.js';
 import securityRoutes from './routes/security.js';
 import chatRoutes from './routes/chat.js';
 import verificationRoutes from './routes/verification.js';
+import { boothRoutes, boothTileRoutes } from './routes/booths.js';
 
 dotenv.config();
 
@@ -59,13 +60,22 @@ app.use(cors({
 
 app.use(express.json({ limit: '10mb' }));
 
-// Apply rate limiting specifically to AI endpoints
+// Mount high-throughput map tile proxy BEFORE general apiLimiter
+app.use('/api/booths/tile', tileLimiter, boothTileRoutes);
+
+// Apply dedicated 15 RPM limiter to Gemini-backed endpoints
+app.use('/api/analyze-security', aiLimiter);
+app.use('/api/chat', aiLimiter);
+app.use('/api/verify-document', aiLimiter);
+
+// Apply general rate limiting to remaining API endpoints (e.g. Geoapify search/nearby)
 app.use('/api/', apiLimiter);
 
 // Mount Modular API Routes
 app.use('/api', securityRoutes);
 app.use('/api', chatRoutes);
 app.use('/api', verificationRoutes);
+app.use('/api/booths', boothRoutes);
 
 // --- STATIC FRONTEND SERVING (PRODUCTION) ---
 const distPath = path.join(rootDir, 'dist');

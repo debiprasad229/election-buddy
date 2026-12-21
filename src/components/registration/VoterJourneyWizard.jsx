@@ -176,8 +176,10 @@ const VoterJourneyWizard = () => {
                 )}
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('age')}</label>
+                  <label htmlFor="voter-age-input" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('age')}</label>
                   <input 
+                    id="voter-age-input"
+                    name="age"
                     type="number" 
                     value={age}
                     onChange={(e) => setAge(e.target.value)}

@@ -1,7 +1,70 @@
 import { containsInjection } from '../middleware/security.js';
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
+const RETRYABLE_STATUSES = new Set([429, 503]);
+
+const getSecurityModel = () => (process.env.GEMINI_SECURITY_MODEL || 'gemini-3.8-flash').trim();
+const getChatModel = () => (process.env.GEMINI_CHAT_MODEL || 'gemini-3.5-flash-lite').trim();
+const getVisionModel = () => (process.env.GEMINI_VISION_MODEL || getChatModel()).trim();
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Calls Gemini generateContent with optional timeout and exponential backoff retry
+ * for transient 429/503 spikes.
+ */
+async function fetchGeminiWithRetry(model, requestBody, apiKey, { maxRetries = 2, timeoutMs = 20000 } = {}) {
+  let lastError;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const controller = new AbortController();
+    const timer = timeoutMs ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+    try {
+      const response = await fetch(`${GEMINI_BASE_URL}/${model}:generateContent?key=${apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody),
+        signal: controller.signal
+      });
+
+      if (response.ok) {
+        return await response.json();
+      }
+
+      let geminiErrorMsg = `Gemini API responded with status ${response.status}`;
+      try {
+        const errorBody = await response.json();
+        if (errorBody?.error?.message) {
+          geminiErrorMsg = errorBody.error.message;
+        }
+      } catch {
+        // ignore JSON parse errors
+      }
+
+      lastError = new Error(geminiErrorMsg);
+      lastError.status = response.status;
+
+      if (RETRYABLE_STATUSES.has(response.status) && attempt < maxRetries) {
+        await delay(800 * Math.pow(2, attempt));
+        continue;
+      }
+
+      throw lastError;
+    } catch (err) {
+      if (err?.name === 'AbortError') {
+        lastError = new Error(`Model ${model} timed out after ${Math.round(timeoutMs / 1000)}s`);
+        lastError.status = 504;
+        throw lastError;
+      }
+      throw err;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  throw lastError;
+}
 
 const languageDirectives = {
   'Odia': `
@@ -24,7 +87,8 @@ const languageDirectives = {
 };
 
 /**
- * Generate Security Analysis using Gemini
+ * Generate Security Analysis using Gemini 3.8 Flash, with automatic fallback
+ * to Gemini 3.5 Flash-Lite if the primary model times out (>15s) or returns 429/503.
  */
 export async function generateSecurityAnalysis({ prompt, languageName, apiKey }) {
   const targetLang = languageName || 'English';
@@ -39,30 +103,38 @@ ${targetDirective}
 
 JSON FORMAT: Respond in pure JSON format containing exactly two fields: 'riskLevel' (number 1-10) and 'recommendations' (an array of strings).`;
 
-  const response = await fetch(`${GEMINI_BASE_URL}/${GEMINI_MODEL}:generateContent?key=${apiKey}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      system_instruction: { parts: [{ text: systemPrompt }] },
-      generationConfig: {
-        response_mime_type: "application/json"
-      }
-    })
-  });
+  const requestBody = {
+    contents: [{ parts: [{ text: prompt }] }],
+    system_instruction: { parts: [{ text: systemPrompt }] },
+    generationConfig: {
+      response_mime_type: "application/json"
+    }
+  };
 
-  if (!response.ok) {
-    let geminiErrorMsg = `Gemini API responded with status ${response.status}`;
-    try {
-      const errorBody = await response.json();
-      if (errorBody.error && errorBody.error.message) {
-        geminiErrorMsg = errorBody.error.message;
-      }
-    } catch (e) { }
-    throw new Error(geminiErrorMsg);
+  const primaryModel = getSecurityModel();
+  const fallbackModel = getChatModel();
+
+  let data;
+  try {
+    data = await fetchGeminiWithRetry(primaryModel, requestBody, apiKey, {
+      maxRetries: 0,
+      timeoutMs: 15000
+    });
+  } catch (err) {
+    const canFallback = fallbackModel && fallbackModel !== primaryModel &&
+      (RETRYABLE_STATUSES.has(err.status) || err.status === 504);
+
+    if (!canFallback) {
+      throw err;
+    }
+
+    console.warn(`[GEMINI] ${primaryModel} failed (${err.status || err.message}); falling back to ${fallbackModel}.`);
+    data = await fetchGeminiWithRetry(fallbackModel, requestBody, apiKey, {
+      maxRetries: 2,
+      timeoutMs: 20000
+    });
   }
 
-  const data = await response.json();
   const resultText = data.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!resultText) {
     throw new Error('No candidate content returned from Gemini.');
@@ -71,7 +143,7 @@ JSON FORMAT: Respond in pure JSON format containing exactly two fields: 'riskLev
 }
 
 /**
- * Generate Chat Reply using Gemini
+ * Generate Chat Reply using Gemini 3.5 Flash-Lite
  */
 export async function generateChatReply({ messages, apiKey }) {
   const systemMessage = messages.find(m => m.role === 'system');
@@ -89,24 +161,7 @@ export async function generateChatReply({ messages, apiKey }) {
     requestBody.system_instruction = { parts: [{ text: systemMessage.content }] };
   }
 
-  const response = await fetch(`${GEMINI_BASE_URL}/${GEMINI_MODEL}:generateContent?key=${apiKey}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(requestBody)
-  });
-
-  if (!response.ok) {
-    let geminiErrorMsg = `Gemini API responded with status ${response.status}`;
-    try {
-      const errorBody = await response.json();
-      if (errorBody.error && errorBody.error.message) {
-        geminiErrorMsg = errorBody.error.message;
-      }
-    } catch (e) { }
-    throw new Error(geminiErrorMsg);
-  }
-
-  const data = await response.json();
+  const data = await fetchGeminiWithRetry(getChatModel(), requestBody, apiKey);
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) {
     throw new Error('No response generated from Gemini.');
@@ -121,10 +176,9 @@ export async function verifyDocumentWithVision({ fileBuffer, mimeType, apiKey })
   const base64Data = fileBuffer.toString('base64');
   const prompt = "You are an official election document verifier. Analyze this image. Is it a valid Indian identity document (like Aadhaar, PAN, or Passport) for voter registration? Respond with a JSON object: { 'is_valid': boolean, 'reason': 'short explanation', 'document_type': 'string' }";
 
-  const response = await fetch(`${GEMINI_BASE_URL}/${GEMINI_MODEL}:generateContent?key=${apiKey}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+  const data = await fetchGeminiWithRetry(
+    getVisionModel(),
+    {
       contents: [{
         parts: [
           { text: prompt },
@@ -139,21 +193,10 @@ export async function verifyDocumentWithVision({ fileBuffer, mimeType, apiKey })
       generationConfig: {
         response_mime_type: "application/json"
       }
-    })
-  });
+    },
+    apiKey
+  );
 
-  if (!response.ok) {
-    let geminiErrorMsg = `Gemini API Error: ${response.status}`;
-    try {
-      const errorBody = await response.json();
-      if (errorBody.error && errorBody.error.message) {
-        geminiErrorMsg = errorBody.error.message;
-      }
-    } catch (e) { }
-    throw new Error(geminiErrorMsg);
-  }
-
-  const data = await response.json();
   const resultText = data.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!resultText) {
     throw new Error('No verification result returned from Gemini.');

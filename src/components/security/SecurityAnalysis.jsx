@@ -55,9 +55,19 @@ const SecurityAnalysis = () => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isSlowAnalysis, setIsSlowAnalysis] = useState(false);
   const [analysisError, setAnalysisError] = useState(null);
   
   const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    if (!isAnalyzing) {
+      setIsSlowAnalysis(false);
+      return;
+    }
+    const timer = setTimeout(() => setIsSlowAnalysis(true), 8000);
+    return () => clearTimeout(timer);
+  }, [isAnalyzing]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -166,6 +176,9 @@ const SecurityAnalysis = () => {
                   <div className="p-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 relative">
                     <Search className="w-4 h-4 text-slate-400 absolute left-6 top-1/2 -translate-y-1/2" />
                     <input 
+                      id="region-search-input"
+                      name="regionSearch"
+                      aria-label={t('search_regions')}
                       type="text" 
                       placeholder={t('search_regions')}
                       value={searchQuery}
@@ -217,14 +230,16 @@ const SecurityAnalysis = () => {
       </div>
 
       {analysisError && (
-        <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-3 text-rose-700">
+        <div className="p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-xl flex items-start gap-3 text-rose-700 dark:text-rose-300">
           <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold">{t('analysis_failed')}</p>
             <p className="text-sm mt-1">{analysisError}</p>
-            <p className="text-sm mt-2 font-mono text-rose-600 bg-rose-100 p-2 rounded">
-              Ensure the backend server is running and GEMINI_API_KEY is in .env
-            </p>
+            {(/api[_ ]?key|missing|failed to fetch|network/i.test(analysisError)) && (
+              <p className="text-sm mt-2 font-mono text-rose-600 dark:text-rose-300 bg-rose-100 dark:bg-rose-900/40 p-2 rounded">
+                Ensure the backend server is running and GEMINI_API_KEY is in .env
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -250,6 +265,11 @@ const SecurityAnalysis = () => {
               >
                 <Loader2 className="w-12 h-12 text-governance-500 animate-spin mb-4" />
                 <p className="text-slate-600 dark:text-slate-400 font-medium">{t('gemini_analyzing')}</p>
+                {isSlowAnalysis && (
+                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-2 text-center max-w-xs">
+                    Still analyzing — switching to fallback model if needed.
+                  </p>
+                )}
               </motion.div>
             ) : currentAnalysis ? (
               <motion.div 

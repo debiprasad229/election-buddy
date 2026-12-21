@@ -29,7 +29,8 @@ router.post('/chat', async (req, res) => {
     res.json({ reply });
   } catch (error) {
     console.error('Chat API Error:', error);
-    res.status(500).json({ error: error.message });
+    const status = error.status >= 400 && error.status < 600 ? error.status : 500;
+    res.status(status).json({ error: error.message });
   }
 });
 

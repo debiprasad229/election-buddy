@@ -21,6 +21,7 @@
     "framer-motion": "^13.1.1",
     "helmet": "^8.1.0",
     "i18next": "^23.10.1",
+    "leaflet": "^1.9.4",
     "lucide-react": "^0.358.0",
     "multer": "^2.1.1",
     "react": "^18.2.0",

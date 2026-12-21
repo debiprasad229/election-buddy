@@ -72,8 +72,8 @@ const ElectionProcessTimeline = () => {
       titleKey: 'step_6_title',
       descKey: 'step_6_desc',
       icon: BarChart3,
-      color: 'text-purple-500',
-      bgColor: 'bg-purple-100'
+      color: 'text-purple-500 dark:text-purple-400',
+      bgColor: 'bg-purple-100 dark:bg-purple-900/40'
     }
   ];
 

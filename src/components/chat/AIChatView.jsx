@@ -48,20 +48,35 @@ function FormattedMessage({ content }) {
   const parseInline = (text) => {
     if (!text) return text;
     const parts = [];
-    const boldRegex = /\*\*(.*?)\*\*/g;
+    // Matches either [label](https://...) markdown links or **bold** spans
+    const inlineRegex = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|\*\*(.*?)\*\*/g;
     let lastIndex = 0;
     let match;
 
-    while ((match = boldRegex.exec(text)) !== null) {
+    while ((match = inlineRegex.exec(text)) !== null) {
       if (match.index > lastIndex) {
         parts.push(text.substring(lastIndex, match.index));
       }
-      parts.push(
-        <strong key={match.index} className="font-semibold text-slate-900 dark:text-white">
-          {match[1]}
-        </strong>
-      );
-      lastIndex = boldRegex.lastIndex;
+      if (match[1] && match[2]) {
+        parts.push(
+          <a
+            key={match.index}
+            href={match[2]}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-governance-600 dark:text-governance-400 underline hover:opacity-80 break-words"
+          >
+            {match[1]}
+          </a>
+        );
+      } else {
+        parts.push(
+          <strong key={match.index} className="font-semibold text-slate-900 dark:text-white">
+            {match[3]}
+          </strong>
+        );
+      }
+      lastIndex = inlineRegex.lastIndex;
     }
     if (lastIndex < text.length) {
       parts.push(text.substring(lastIndex));
@@ -313,9 +328,9 @@ IMPORTANT: You MUST respond exclusively in ${languageMap[language] || 'English'}
           { role: 'assistant', content: t('rate_limit_error'), timestamp: timeStr }
         ]);
       } else {
-        const errorContent = error.message && error.message.includes('API key')
+        const errorContent = error.message
           ? `${t('analysis_failed')}: ${error.message}`
-          : (t('analysis_failed') || error.message);
+          : t('analysis_failed');
         setMessages((prev) => [
           ...prev,
           { role: 'assistant', content: errorContent, timestamp: timeStr }
@@ -546,6 +561,9 @@ IMPORTANT: You MUST respond exclusively in ${languageMap[language] || 'English'}
           {/* Text Input */}
           <input
             ref={inputRef}
+            id="chat-message-input"
+            name="chatMessage"
+            aria-label={t('type_message')}
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}

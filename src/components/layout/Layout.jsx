@@ -52,7 +52,7 @@ const Layout = ({ children }) => {
             </div>
             <div>
               <h1 className={`text-lg font-bold tracking-wide leading-tight transition-colors ${isDarkMode ? 'text-white' : 'text-governance-900'}`}>Matdan Mitra</h1>
-              <p className="text-[10px] text-slate-400 dark:text-slate-400">National Election Portal</p>
+              <p className="text-[10px] text-slate-400 dark:text-slate-400">{t('portal_subtitle')}</p>
             </div>
           </div>
           <button 
@@ -110,7 +110,7 @@ const Layout = ({ children }) => {
               className="w-4 h-4 opacity-80"
             />
             <span className={`text-[9px] font-bold tracking-widest uppercase ${isDarkMode ? 'text-governance-300' : 'text-slate-500'}`}>
-              Powered by Google Cloud
+              {t('powered_by_gcp')}
             </span>
           </div>
         </div>
@@ -147,8 +147,8 @@ const Layout = ({ children }) => {
                     ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200' 
                     : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-800'
                 }`}
-                title="Change language"
-                aria-label="Change language"
+                title={t('change_language')}
+                aria-label={t('change_language')}
               >
                 <Languages className="w-3.5 h-3.5 text-governance-600 dark:text-governance-400" />
                 <span>{currentLangObj.native}</span>
@@ -189,7 +189,7 @@ const Layout = ({ children }) => {
             <button 
               onClick={toggleDarkMode}
               className={`p-2 rounded-xl transition-all duration-200 border ${isDarkMode ? 'bg-slate-800 text-amber-400 hover:bg-slate-700 border-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border-slate-200'}`}
-              title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              title={isDarkMode ? t('switch_light_mode') : t('switch_dark_mode')}
             >
               {isDarkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
