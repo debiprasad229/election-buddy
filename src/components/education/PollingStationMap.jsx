@@ -26,12 +26,29 @@ const CATEGORY_BADGE_STYLES = {
   'Civic Venue': 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
 };
 
-function createCenterIcon() {
+function createUserLocationIcon() {
   return L.divIcon({
-    className: 'custom-center-marker',
-    html: `<div style="width:16px;height:16px;border-radius:9999px;background:#2563eb;border:3px solid #ffffff;box-shadow:0 2px 8px rgba(37,99,235,0.5);"></div>`,
-    iconSize: [16, 16],
-    iconAnchor: [8, 8]
+    className: 'custom-user-location-marker',
+    html: `<div style="position:relative;width:22px;height:22px;display:flex;align-items:center;justify-content:center;">
+      <div style="position:absolute;inset:0;border-radius:9999px;background:rgba(37,99,235,0.22);"></div>
+      <div style="width:14px;height:14px;border-radius:9999px;background:#2563eb;border:2.5px solid #ffffff;box-shadow:0 2px 8px rgba(37,99,235,0.55);position:relative;z-index:1;"></div>
+    </div>`,
+    iconSize: [22, 22],
+    iconAnchor: [11, 11],
+    popupAnchor: [0, -11]
+  });
+}
+
+function createDestinationPinIcon() {
+  return L.divIcon({
+    className: 'custom-destination-pin-marker',
+    html: `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40" style="filter:drop-shadow(0 3px 6px rgba(0,0,0,0.35));display:block;">
+      <path d="M16 1C7.716 1 1 7.716 1 16c0 10.5 15 23 15 23s15-12.5 15-23C31 7.716 24.284 1 16 1z" fill="#dc2626" stroke="#ffffff" stroke-width="2"/>
+      <circle cx="16" cy="15.5" r="5.5" fill="#ffffff"/>
+    </svg>`,
+    iconSize: [32, 40],
+    iconAnchor: [16, 39],
+    popupAnchor: [0, -34]
   });
 }
 
@@ -57,6 +74,8 @@ const PollingStationMap = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [center, setCenter] = useState(DEFAULT_CENTER);
+  const [userLocation, setUserLocation] = useState(null);
+  const [destination, setDestination] = useState(DEFAULT_CENTER);
   const [booths, setBooths] = useState([]);
   const [selectedBoothId, setSelectedBoothId] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -69,15 +88,25 @@ const PollingStationMap = () => {
   const markersLayerRef = useRef(null);
   const markerMapRef = useRef(new Map());
   const shouldOpenPopupRef = useRef(false);
+  const loadNearbyRef = useRef(null);
 
-  const loadNearby = useCallback(async (lat, lon, fallbackLabel) => {
+  const loadNearby = useCallback(async (lat, lon, fallbackLabel, { asUserLocation = false, asDestination = false } = {}) => {
     setIsLoading(true);
     setError(null);
     shouldOpenPopupRef.current = false;
     try {
       const data = await getNearbyBooths({ lat, lon, radius: 5000 });
       const resolvedLabel = data.center?.label || fallbackLabel || 'Selected Area';
-      setCenter({ lat, lon, label: resolvedLabel });
+      const nextPoint = { lat, lon, label: resolvedLabel };
+      setCenter(nextPoint);
+
+      if (asUserLocation) {
+        setUserLocation(nextPoint);
+        setDestination(null);
+      } else if (asDestination) {
+        setDestination(nextPoint);
+      }
+
       const list = Array.isArray(data.booths) ? data.booths : [];
       setBooths(list);
       setSelectedBoothId(list[0]?.id ?? null);
@@ -89,6 +118,10 @@ const PollingStationMap = () => {
       setIsLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    loadNearbyRef.current = loadNearby;
+  }, [loadNearby]);
 
   // Initialize Leaflet map once
   useEffect(() => {
@@ -106,6 +139,11 @@ const PollingStationMap = () => {
     }).addTo(map);
 
     markersLayerRef.current = L.layerGroup().addTo(map);
+    map.on('click', (e) => {
+      const { lat, lng } = e.latlng;
+      setDestination({ lat, lon: lng, label: 'Selected Location' });
+      loadNearbyRef.current?.(lat, lng, 'Selected Location', { asDestination: true });
+    });
     mapRef.current = map;
 
     return () => {
@@ -124,10 +162,10 @@ const PollingStationMap = () => {
 
   // Initial data fetch for default center
   useEffect(() => {
-    loadNearby(DEFAULT_CENTER.lat, DEFAULT_CENTER.lon, DEFAULT_CENTER.label);
+    loadNearby(DEFAULT_CENTER.lat, DEFAULT_CENTER.lon, DEFAULT_CENTER.label, { asDestination: true });
   }, [loadNearby]);
 
-  // Sync map view & markers with center, booths, and selection
+  // Sync map view & markers with userLocation (blue dot), destination (red pin), booths, and selection
   useEffect(() => {
     const map = mapRef.current;
     const layer = markersLayerRef.current;
@@ -136,9 +174,27 @@ const PollingStationMap = () => {
     layer.clearLayers();
     markerMapRef.current.clear();
 
-    const centerMarker = L.marker([center.lat, center.lon], { icon: createCenterIcon() })
-      .bindPopup(`<div style="font-size:12px;"><strong>${t('area_label')}</strong><br/>${center.label}</div>`);
-    layer.addLayer(centerMarker);
+    // Persistent actual "My Location" blue circular dot
+    if (userLocation) {
+      const userMarker = L.marker([userLocation.lat, userLocation.lon], {
+        icon: createUserLocationIcon(),
+        zIndexOffset: 900
+      }).bindPopup(
+        `<div style="font-size:12px;"><strong>${t('my_location')}</strong><br/>${userLocation.label}</div>`
+      );
+      layer.addLayer(userMarker);
+    }
+
+    // Selected/searched destination red pinpoint marker (distinct from My Location dot)
+    if (destination) {
+      const destMarker = L.marker([destination.lat, destination.lon], {
+        icon: createDestinationPinIcon(),
+        zIndexOffset: 950
+      }).bindPopup(
+        `<div style="font-size:12px;"><strong>${t('area_label')}</strong><br/>${destination.label}</div>`
+      );
+      layer.addLayer(destMarker);
+    }
 
     const bounds = [[center.lat, center.lon]];
     let selectedMarker = null;
@@ -186,7 +242,7 @@ const PollingStationMap = () => {
     } else {
       map.setView([center.lat, center.lon], 13);
     }
-  }, [center, booths, selectedBoothId, isDarkMode, t]);
+  }, [center, userLocation, destination, booths, selectedBoothId, isDarkMode, t]);
 
   const handleSelectBooth = (booth) => {
     shouldOpenPopupRef.current = true;
@@ -220,7 +276,7 @@ const PollingStationMap = () => {
         setIsLoading(false);
         return;
       }
-      await loadNearby(top.lat, top.lon, top.label);
+      await loadNearby(top.lat, top.lon, top.label, { asDestination: true });
     } catch (err) {
       setError(err.message || 'Location search failed. Please try again.');
       setIsLoading(false);
@@ -238,7 +294,7 @@ const PollingStationMap = () => {
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         try {
-          await loadNearby(pos.coords.latitude, pos.coords.longitude, 'Your Current Location');
+          await loadNearby(pos.coords.latitude, pos.coords.longitude, 'Your Current Location', { asUserLocation: true });
         } finally {
           setIsLocating(false);
         }

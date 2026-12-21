@@ -39,6 +39,22 @@ export const useElectionStore = create(
     {
       name: 'matdan-mitra-storage',
       storage: createJSONStorage(() => localStorage),
+      // Always reopen in light mode on the main chatbot panel ('assistant')
+      partialize: (state) => ({
+        userType: state.userType,
+        currentStep: state.currentStep,
+        language: state.language,
+        riskAnalysis: state.riskAnalysis,
+        securityCache: state.securityCache,
+        submissions: state.submissions,
+      }),
+      // Ensure previously saved localStorage entries also reset theme and landing view
+      merge: (persistedState, currentState) => ({
+        ...currentState,
+        ...(persistedState || {}),
+        activeView: 'assistant',
+        isDarkMode: false,
+      }),
     }
   )
 );
